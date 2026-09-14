@@ -35,6 +35,17 @@ const canonical = 'https://brambletally.com/';
     />
     <meta name="twitter:image" content="https://brambletally.com/og-image.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script type="application/ld+json" set:html={JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: 'Brambletally',
+      alternateName: 'brambletally.',
+      description: 'Track your sewing, research, event prep, and everything else with steps and a deadline.',
+      url: canonical,
+      applicationCategory: 'ProductivityApplication',
+      operatingSystem: 'Any (web-based)',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    })} />
     <link rel="preload" href="/fonts/uncial-antiqua-400-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/alegreya-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin />
 
@@ -134,6 +145,9 @@ const canonical = 'https://brambletally.com/';
         color: var(--text-muted); margin-bottom: .75rem;
       }
       .hero-ornament { display: block; width: 140px; height: 20px; margin-bottom: 1rem; }
+      /* the tagline lives inside <h1> now (one real heading, better for SEO/
+         screen readers than a bare wordmark) but keeps its own line + look */
+      .hero h1 .tagline { display: block; }
       .hero .lede {
         font-size: clamp(1.1rem, 2.2vw, 1.32rem);
         color: var(--text-sub); margin-bottom: 1.75rem;
@@ -391,8 +405,7 @@ const canonical = 'https://brambletally.com/';
       </div>
 
       <div class="hero prose">
-        <h1>brambletally.</h1>
-        <div class="tagline">a keeping-book for makers</div>
+        <h1>brambletally.<span class="tagline">a keeping-book for makers</span></h1>
         <svg class="hero-ornament" viewBox="0 0 200 28" aria-hidden="true">
           <path d="M 0 14 Q 50 6, 100 14 T 200 14" fill="none" stroke="var(--border-strong)" stroke-width="0.75" opacity="0.5"/>
           <circle cx="100" cy="10" r="3.2" fill="var(--accent)" opacity="0.65"/>
