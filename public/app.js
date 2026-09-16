@@ -4219,7 +4219,7 @@ function header() {
           }</div>
           <div class="tagline">a keeping-book for makers</div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center">
+        <div class="header-actions">
           <button class="btn-icon" id="bt-theme" title="Light / dark" aria-label="Toggle light or dark">${
             effectiveTheme() === 'dark' ? icon('sun') : icon('moon')
           }</button>
@@ -5718,7 +5718,7 @@ function stepRow(b, s, canEdit, rerender, opts = {}) {
     }">
       <button class="checkbox" ${s.completed ? 'aria-checked="true"' : ''} ${
         boxDisabled ? 'disabled' : ''
-      }>${s.completed ? icon('check', 18) : ''}</button>
+      }>${s.completed ? icon('check', 24) : ''}</button>
       <div class="check-content${canEdit && !inlineTitle ? ' tappable' : ''}">
         <div class="check-title${inlineTitle ? ' bt-editable' : ''}">${esc(s.title)}</div>
         ${bits.length ? `<div class="check-sub">${bits.join(' · ')}</div>` : ''}
@@ -6052,7 +6052,7 @@ function supplyRow(b, s, canEdit, rerender) {
   const row = h(`
     <div class="check-row${s.acquired ? ' checked' : ''}">
       <button class="checkbox" ${s.acquired ? 'aria-checked="true"' : ''} ${canEdit ? '' : 'disabled'}>${
-        s.acquired ? icon('check', 16) : ''
+        s.acquired ? icon('check', 24) : ''
       }</button>
       <div class="check-content${canEdit ? ' tappable' : ''}">
         <div class="check-title">${esc(s.name)}</div>
@@ -6094,7 +6094,7 @@ function openSupplyForm(b, existing, done) {
           <label class="sp-label">Link</label>
           <input class="sp-input" type="url" name="url" value="${esc(s.url || '')}" />
           <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:16px">
-            <input type="checkbox" name="acquired" ${s.acquired ? 'checked' : ''} /> Have it
+            <input class="bt-checkbox" type="checkbox" name="acquired" ${s.acquired ? 'checked' : ''} /> Have it
           </label>
           <div style="display:flex;gap:8px;margin-top:8px">
             <button type="submit" class="btn-sm btn-sm-sage">${existing ? 'Save' : 'Add'}</button>
@@ -7536,7 +7536,7 @@ function openFocusSession(bundle, opts = {}) {
                     .map(
                       (s) =>
                         `<div class="focus-check-row${s.id === sess.stepId ? ' checked' : ''}" data-step="${s.id}">
-                          <span class="focus-check-box"><span class="focus-check-icon">${icon('check', 16)}</span></span>
+                          <span class="focus-check-box"><span class="focus-check-icon">${icon('check', 24)}</span></span>
                           <span class="focus-check-label">${esc(s.title)}</span>
                         </div>`
                     )

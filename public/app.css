@@ -621,7 +621,7 @@ body{background:var(--bg);color:var(--text)}
 
 /* ── Buttons ──────────────────────────────────────────────────────────────── */
 .btn-icon{
-  width:40px;height:40px;border-radius:var(--radius);border:none;
+  width:44px;height:44px;border-radius:var(--radius);border:none;
   background:var(--elevated);color:var(--text-sub);
   font-size:17px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
@@ -812,7 +812,7 @@ textarea{resize:vertical;min-height:60px}
 .field-row{display:flex;gap:12px}
 .field-row>div{flex:1}
 .swatch-grid{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
-.color-swatch{width:30px;height:30px;border-radius:var(--radius);cursor:pointer;border:3px solid transparent;transition:border-color .12s;box-sizing:border-box}
+.color-swatch{width:44px;height:44px;border-radius:var(--radius);cursor:pointer;border:3px solid transparent;transition:border-color .12s;box-sizing:border-box}
 .color-swatch.selected{border-color:var(--accent-2)}
 
 /* ── Detail view ──────────────────────────────────────────────────────────── */
@@ -859,7 +859,7 @@ textarea{resize:vertical;min-height:60px}
 .section-label{font-size:var(--fs-label);font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.14em}
 .section-count{color:var(--text-disabled)}
 .btn-section-add{
-  width:26px;height:26px;border-radius:var(--radius-sm);border:none;
+  width:44px;height:44px;border-radius:var(--radius-sm);border:none;
   background:color-mix(in srgb, var(--accent) 13%, transparent);color:var(--accent);
   font-size:var(--fs-md);font-weight:700;cursor:pointer;
   display:flex;align-items:center;justify-content:center;
@@ -867,7 +867,7 @@ textarea{resize:vertical;min-height:60px}
 
 /* ── Step / Supply rows ───────────────────────────────────────────────────── */
 .check-row{
-  display:flex;align-items:flex-start;gap:12px;
+  display:flex;align-items:center;gap:12px;
   padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer;
   position:relative;touch-action:none;
 }
@@ -888,11 +888,14 @@ textarea{resize:vertical;min-height:60px}
 .check-row.drag-over{border-top:2px solid var(--accent-2)}
 .check-row:last-child{border-bottom:none}
 .checkbox{
-  width:24px;height:24px;border-radius:var(--radius-sm);flex-shrink:0;margin-top:2px;
+  width:44px;height:44px;border-radius:var(--radius-sm);flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
   transition:all .15s;
 }
-.checkbox.unchecked{border:2px solid var(--border-strong);background:transparent}
+/* --border-strong is a subtle decorative-border color (2.2-2.8:1 on card/bg)
+   and fails WCAG 1.4.11's 3:1 floor for an interactive control's boundary;
+   --text-muted clears it everywhere (4.4:1+) while staying visually quiet. */
+.checkbox.unchecked{border:2px solid var(--text-muted);background:transparent}
 .checkbox.checked-sage{background:var(--accent);border:none}
 .checkbox.checked-amethyst{background:var(--accent-2);border:none}
 .check-icon{font-size:var(--fs-base);color:var(--on-accent);font-weight:700;line-height:1}
@@ -1342,8 +1345,8 @@ textarea{resize:vertical;min-height:60px}
 .focus-check-row.checked .focus-check-icon{opacity:1}
 .focus-check-row.checked .focus-check-label{color:var(--text-muted)}
 .focus-check-box{
-  width:24px;height:24px;border-radius:var(--radius-sm);flex-shrink:0;
-  border:2px solid var(--border-strong);background:transparent;
+  width:44px;height:44px;border-radius:var(--radius-sm);flex-shrink:0;
+  border:2px solid var(--text-muted);background:transparent;
   display:flex;align-items:center;justify-content:center;
   transition:all .15s;
 }
@@ -1547,7 +1550,7 @@ textarea{resize:vertical;min-height:60px}
   color: var(--text); font: inherit; font-size:var(--fs-base); resize: vertical;
 }
 #bt-app .checkbox {
-  border: 2px solid var(--border-strong); background: transparent;
+  border: 2px solid var(--text-muted); background: transparent;
   color:var(--on-accent); font-size:var(--fs-base); font-weight: 700; cursor: pointer;
 }
 #bt-app .check-row.checked .checkbox { background: var(--accent); border-color: var(--accent); }
@@ -1963,12 +1966,18 @@ textarea{resize:vertical;min-height:60px}
 /* Theme toggle icon button */
 #bt-app #bt-theme { font-size:var(--fs-base); }
 
-/* Header fits on narrow screens */
+/* Header fits on narrow screens. This used to shrink the icon buttons to 34px
+   at <=430px — the exact touch targets phones rely on most — and even then,
+   live-tested at ~500px wide, the wordmark + 4 icon buttons + "Sign out"
+   still overflowed the row and forced the whole page to scroll horizontally.
+   Wrapping (unconditionally, not just under some breakpoint) fixes both:
+   buttons stay full-size and the row never overflows. */
+#bt-app .header-row { flex-wrap: wrap; row-gap: 8px; }
+#bt-app .header-actions { flex-wrap: wrap; justify-content: flex-end; }
 #bt-app .header-row .btn-sm { white-space: nowrap; }
 @media (max-width: 430px) {
   #bt-app .wordmark { font-size:24px; }
-  #bt-app .header-row > div:last-child { gap: 6px; }
-  #bt-app .btn-icon { width: 34px; height: 34px; }
+  #bt-app .header-actions { gap: 6px; }
 }
 
 /* ── Sub-steps ("bash") ─────────────────────────────────────────────────── */
@@ -1989,7 +1998,8 @@ textarea{resize:vertical;min-height:60px}
 }
 #bt-app .step-bash, #bt-app .step-more {
   background: none; border: none; cursor: pointer; font-size:var(--fs-base); line-height: 1;
-  padding: 2px 4px; margin-left: 4px; align-self: center; flex-shrink: 0; opacity: .4;
+  width: 44px; height: 44px; display: flex; align-items: center; justify-content: center;
+  margin-left: 4px; align-self: center; flex-shrink: 0; opacity: .4;
 }
 #bt-app .step-bash:hover, #bt-app .step-more:hover { opacity: 1; }
 #bt-app .step-more { font-size:var(--fs-lg); color: var(--text); }
@@ -2052,6 +2062,8 @@ textarea{resize:vertical;min-height:60px}
 .bt-popover-item.is-done { color: var(--text-muted); cursor: default; }
 .bt-popover-item.is-done:hover { background: none; }
 .bt-setup-check { display: inline-block; width: 16px; flex-shrink: 0; color: var(--accent-2); font-weight: 700; }
+/* raven-dark's --accent-2 is only 3.14:1 on --card — below the 4.5:1 text needs; lighten just this glyph. */
+:root[data-theme="raven-dark"] .bt-setup-check { color: color-mix(in srgb, var(--accent-2) 70%, var(--text)); }
 .bt-popover-sep { height: 1px; background: var(--border); margin: 6px 2px; }
 
 /* First-project setup tally — sits in the project detail-topbar, anonymous accounts only */
@@ -2369,7 +2381,11 @@ textarea{resize:vertical;min-height:60px}
 #bt-app .bt-au-row-clickable:hover { background: var(--elevated); }
 #bt-app .bt-au-inline-link { color: var(--accent-2); cursor: pointer; }
 #bt-app .bt-au-inline-link:hover { text-decoration: underline; }
-#bt-app .bt-checkbox { width: auto; -webkit-appearance: checkbox; appearance: checkbox; margin: 0; padding: 0; flex-shrink: 0; }
+/* Not scoped to #bt-app: modals render outside that container (portaled to
+   body), so an #bt-app-prefixed rule silently never matched checkboxes in
+   any modal — e.g. the supply form's "Have it" checkbox, which fell back
+   to the generic input{width:100%} reset and rendered as a full-width bar. */
+.bt-checkbox { width: auto; -webkit-appearance: checkbox; appearance: checkbox; margin: 0; padding: 0; flex-shrink: 0; }
 #bt-app .bt-adm-stat.bt-adm-stat-link { cursor: pointer; }
 #bt-app .bt-adm-stat.bt-adm-stat-link:hover { border-color: var(--border-strong); background: var(--elevated); }
 
