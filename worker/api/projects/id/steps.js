@@ -1,6 +1,6 @@
 import { json, error, readJson } from '../../lib/http.js';
 import { uuid } from '../../lib/id.js';
-import { requireProject, touchStmt } from '../../lib/projects.js';
+import { requireProject, touchStmt, anonStepGate } from '../../lib/projects.js';
 import { isNonEmptyString, STEP_ESTIMATES } from '../../lib/validate.js';
 
 export async function onRequestGet(context) {
@@ -20,6 +20,8 @@ export async function onRequestPost(context) {
   const { id } = context.params;
   const g = await requireProject(context, id, 'editor');
   if (g.fail) return g.fail;
+  const gate = await anonStepGate(context.env, g.user);
+  if (gate) return gate;
 
   const body = await readJson(context.request);
   if (!body || !isNonEmptyString(body.title)) return error(400, 'Title required');

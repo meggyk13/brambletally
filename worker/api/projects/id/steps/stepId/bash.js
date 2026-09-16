@@ -1,6 +1,6 @@
 import { json, error, readJson } from '../../../../lib/http.js';
 import { uuid } from '../../../../lib/id.js';
-import { requireProject, touchStmt } from '../../../../lib/projects.js';
+import { requireProject, touchStmt, anonStepGate } from '../../../../lib/projects.js';
 
 // POST /api/projects/:id/steps/:stepId/bash
 // Break one step into sub-steps in a single round trip.
@@ -13,6 +13,8 @@ export async function onRequestPost(context) {
   const { id, stepId } = context.params;
   const g = await requireProject(context, id, 'editor');
   if (g.fail) return g.fail;
+  const gate = await anonStepGate(context.env, g.user);
+  if (gate) return gate;
 
   const body = await readJson(context.request);
   const titles = Array.isArray(body?.titles)

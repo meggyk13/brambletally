@@ -1,6 +1,7 @@
 import { json, error, readJson } from '../lib/http.js';
 import { uuid } from '../lib/id.js';
 import { STATUSES, isNonEmptyString } from '../lib/validate.js';
+import { anonProjectGate } from '../lib/projects.js';
 
 // GET /api/projects — every project the signed-in user collaborates on.
 // Archived projects are excluded by default; `?archived=1` returns only those.
@@ -39,6 +40,8 @@ export async function onRequestGet(context) {
 export async function onRequestPost(context) {
   const user = context.data.user;
   if (!user) return error(401, 'Not signed in');
+  const gate = await anonProjectGate(context.env, user);
+  if (gate) return gate;
 
   const body = await readJson(context.request);
   if (!body) return error(400, 'Body required');

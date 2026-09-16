@@ -24,6 +24,45 @@ export async function requireProject(context, projectId, min = 'viewer') {
   return { user, role };
 }
 
+// Anonymous accounts (users.email IS NULL) get a taste of the app before
+// being asked to save: one project, up to ANON_STEP_LIMIT steps total across
+// whatever they own. The write that would cross either limit is refused with
+// code 'save_required' instead of succeeding, so the client shows the
+// claim-email prompt (openClaimForm in app.js) in place of a normal error
+// toast. Signed-in (email IS NOT NULL) accounts are never gated.
+export const ANON_PROJECT_LIMIT = 1;
+export const ANON_STEP_LIMIT = 5;
+
+export async function anonProjectGate(env, user) {
+  if (user.email) return null;
+  const row = await env.DB.prepare('SELECT COUNT(*) AS n FROM projects WHERE owner_id = ?')
+    .bind(user.id)
+    .first();
+  if ((row.n || 0) >= ANON_PROJECT_LIMIT) {
+    return error(403, "You've got a project going — add an email to start another.", {
+      code: 'save_required',
+    });
+  }
+  return null;
+}
+
+export async function anonStepGate(env, user) {
+  if (user.email) return null;
+  const row = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM project_steps s
+       JOIN projects p ON p.id = s.project_id
+      WHERE p.owner_id = ?`
+  )
+    .bind(user.id)
+    .first();
+  if ((row.n || 0) >= ANON_STEP_LIMIT) {
+    return error(403, "You've got a good start — add an email to keep adding steps.", {
+      code: 'save_required',
+    });
+  }
+  return null;
+}
+
 // Statement that marks a project as just-touched; add to a batch on child writes.
 export const touchStmt = (env, projectId) =>
   env.DB

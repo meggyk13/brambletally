@@ -1353,6 +1353,55 @@ the rest of the identity-creation step, not before it.
   magic-link email with an "invited by X" line.
 - Exact copy for the ToS checkbox on the "Start your first project" CTA.
 
+### Revision 2026-09-15 — a real anonymous account collided with itself
+
+A live incident forced this: an anonymous account set a handle and built a
+project, then a later plain sign-in (`request-link.js`, not the claim flow)
+created a second, blank account at the same email instead of merging into it
+— the new account's handle claim then failed against the orphaned one's
+handle. Fixed by hand in D1 (merged the two, matching `mergeAnonymousInto`),
+then two follow-on fixes shipped same day:
+
+- `request-link.js` now threads the caller's live anonymous session through
+  as `claim_user_id`, same as `claim.js` — any sign-in while still anonymous
+  merges, not just the explicit "save your project" path. Doesn't help if the
+  anonymous session cookie is already gone (different browser, cleared
+  cookies) — inherent limit, not fixed.
+- `PUT /api/profile/handle` now refuses any account with `email IS NULL`
+  (`error(400, ...)`). The Settings page had been letting an anonymous
+  account set a handle straight from `bt-set-handle`, bypassing the
+  `needs_handle` gate documented in **F** entirely — that's how the orphan
+  ended up holding a handle in the first place.
+
+**Then, superseding part F's "motivation, not a lock" call:** decided
+2026-09-15 to add a real gate after all. F's reasoning (ADHD/neurodivergent
+audience, no nags) still holds for the *tally* — that stays a soft nudge.
+But "someone who closes the tab is unreachable" (F's named, accepted
+tradeoff) is exactly the failure mode above, and letting an anonymous
+account accumulate unbounded projects/steps with zero way to reach its owner
+is a real cost, not just a UX one. The gate is narrow on purpose: you get one
+full project and five steps to decide the app is worth it — not a wall on
+day one.
+
+- **Limits** (`worker/api/lib/projects.js`): `ANON_PROJECT_LIMIT = 1`,
+  `ANON_STEP_LIMIT = 5`, counted across everything an anonymous user owns.
+  Enforced server-side in all four write paths that could cross them —
+  `POST /api/projects`, `POST /api/projects/:id/steps`,
+  `POST /api/projects/:id/duplicate`, `POST /api/projects/:id/steps/:id/bash`
+  — not just the obvious one, after **C**'s lesson about client-only gates.
+- Refusal is `403` with `code: 'save_required'` (`http.js`'s `error()` extra
+  field) so the client can tell this apart from an ordinary failure.
+- Client (`app.js`): `guard()` special-cases `code === 'save_required'` and
+  opens the existing claim-email modal (`openClaimForm`, **C**) with
+  gate-specific copy instead of a toast. The form underneath (new-project /
+  add-step) stays open with whatever was typed — closing the claim modal
+  doesn't lose it, and it's ready to retry once the sign-in link is clicked.
+- Not a global lock: browsing, editing, or finishing the one project and its
+  five steps is untouched. Only the specific over-the-limit write is refused.
+- Browser-verified against `wrangler dev`: both gates trip at the right
+  count, return `403`, create nothing, and the claim modal's own submit
+  still works from this trigger point. Not yet deployed.
+
 ## Planned: Shuffle — the Inbox rebrand (spec'd 2026-09-12)
 
 Today's Inbox (`renderInbox`, `public/app.js:5544`) is just a capture box plus

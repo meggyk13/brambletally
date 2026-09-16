@@ -176,6 +176,7 @@ async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) {
     const err = new Error((data && data.error) || `Request failed (${res.status})`);
     err.status = res.status;
+    err.code = data && data.code;
     throw err;
   }
   return data;
@@ -590,11 +591,13 @@ function btPrompt(message, value = '') {
 // anonymous account reaches from the setup tally. Mails a sign-in link that
 // either turns this account into a real one at that address, or folds this
 // session's project into an existing account at that address.
-function openClaimForm() {
+function openClaimForm({ message } = {}) {
   const overlay = h(`
     <div class="modal-overlay open bt-ask">
       <div class="modal">
-        <p class="bt-ask-msg">Save your project — we'll email you a link to sign back in any time.</p>
+        <p class="bt-ask-msg">${esc(
+          message || "Save your project — we'll email you a link to sign back in any time."
+        )}</p>
         <div class="msg err" id="bt-claim-err" hidden></div>
         <input class="sp-input" type="email" id="bt-claim-in" placeholder="you@example.com" />
         <div class="bt-ask-actions">
@@ -646,6 +649,8 @@ async function guard(fn) {
     if (e.status === 401) {
       state.user = null;
       render();
+    } else if (e.code === 'save_required') {
+      openClaimForm({ message: e.message });
     } else {
       toast(e.message || 'Something went wrong');
     }

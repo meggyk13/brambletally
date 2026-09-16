@@ -1,6 +1,6 @@
 import { json, error } from '../../lib/http.js';
 import { uuid } from '../../lib/id.js';
-import { requireProject } from '../../lib/projects.js';
+import { requireProject, anonProjectGate } from '../../lib/projects.js';
 
 // D1 caps how much a single batch can hold; a project built up over many
 // bash-breakdown calls can carry hundreds of steps plus supplies/links, which
@@ -25,6 +25,8 @@ export async function onRequestPost(context) {
 
   const db = context.env.DB;
   const me = g.user;
+  const gate = await anonProjectGate(context.env, me);
+  if (gate) return gate;
 
   const src = await db.prepare('SELECT * FROM projects WHERE id = ?').bind(id).first();
   if (!src) return error(404, 'Project not found');
