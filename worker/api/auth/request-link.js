@@ -35,11 +35,18 @@ export async function onRequestPost(context) {
     return error(429, "You've requested a lot of sign-in links for this address today. Try again tomorrow.");
   }
 
+  // If the caller still has a live anonymous session (cookie never expired or
+  // cleared), thread it through as claim_user_id so callback.js merges this
+  // sign-in into that account instead of leaving it behind as an orphan with
+  // whatever handle/projects it already has — same as the explicit "save your
+  // project" flow (claim.js), just reachable from the plain sign-in form too.
+  const anon = context.data.user && !context.data.user.email ? context.data.user.id : null;
+
   const token = randomToken(32);
   await env.DB.prepare(
-    'INSERT INTO magic_links (id, email, token_hash, expires_at) VALUES (?, ?, ?, ?)'
+    'INSERT INTO magic_links (id, email, token_hash, expires_at, claim_user_id) VALUES (?, ?, ?, ?, ?)'
   )
-    .bind(uuid(), email, await sha256Hex(token), sqlNow(MAGIC_LINK_TTL_MIN * 60 * 1000))
+    .bind(uuid(), email, await sha256Hex(token), sqlNow(MAGIC_LINK_TTL_MIN * 60 * 1000), anon)
     .run();
 
   // Built from the configured origin, not request Host, so a spoofed/alternate
