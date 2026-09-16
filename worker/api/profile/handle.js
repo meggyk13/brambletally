@@ -11,6 +11,11 @@ export async function onRequestPut(context) {
   const { env } = context;
   const me = context.data.user;
   if (!me) return error(401, 'Not signed in');
+  // A handle is a social/sharing concept (see needs_handle in auth/me.js) —
+  // an anonymous account has no way to prove it owns whatever it claims, and
+  // letting it grab one anyway is how an orphaned anonymous account ends up
+  // squatting a handle its own later sign-in then can't use.
+  if (!me.email) return error(400, 'Add an email to your account before choosing a handle.');
 
   const body = await readJson(context.request);
   const result = normalizeHandle(body && body.handle);

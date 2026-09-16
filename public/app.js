@@ -1177,12 +1177,14 @@ function renderSettings(app) {
         <div class="sp-section">
           <div class="sp-label">Account</div>
           <div class="sp-row">
-            <div class="sp-row-left"><div>Email<div class="sp-row-sub">${esc(u.email)}</div></div></div>
-            <button class="btn-sm btn-sm-ghost" id="bt-set-email">Change</button>
+            <div class="sp-row-left"><div>Email<div class="sp-row-sub">${esc(u.email) || 'None yet'}</div></div></div>
+            <button class="btn-sm btn-sm-ghost" id="bt-set-email">${u.email ? 'Change' : 'Add'}</button>
           </div>
           <div class="sp-row">
-            <div class="sp-row-left"><div>Handle<div class="sp-row-sub">@${esc(u.handle || '')}</div></div></div>
-            <button class="btn-sm btn-sm-ghost" id="bt-set-handle">Change</button>
+            <div class="sp-row-left"><div>Handle<div class="sp-row-sub">${
+              u.email ? '@' + esc(u.handle || '') : 'Add an email above to choose a handle'
+            }</div></div></div>
+            ${u.email ? '<button class="btn-sm btn-sm-ghost" id="bt-set-handle">Change</button>' : ''}
           </div>
           <div class="sp-row">
             <div class="sp-row-left"><div>Profile<div class="sp-row-sub">Bio, pronouns, interests, and links.</div></div></div>
