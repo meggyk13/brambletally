@@ -412,6 +412,28 @@ function h(html) {
   return t.content.firstElementChild;
 }
 
+// Every `.modal-overlay` template already carries `open` in its class string
+// (so a call site just writes `<div class="modal-overlay open">` and moves
+// on) — but appending a node that's already in its final state gives the CSS
+// open transition (app.css:781) nothing to animate from. Strip `open` off,
+// mount it, force a reflow, then re-add it so the transition has an old
+// value to move away from.
+function mountModal(overlay) {
+  overlay.classList.remove('open');
+  document.body.appendChild(overlay);
+  void overlay.offsetWidth;
+  overlay.classList.add('open');
+}
+
+// Reverse of the above: plays the same transition backwards, then removes
+// the node once it finishes (with a timeout fallback in case transitionend
+// doesn't fire) instead of the overlay just vanishing.
+function unmountModal(overlay) {
+  overlay.classList.remove('open');
+  overlay.addEventListener('transitionend', () => overlay.remove(), { once: true });
+  setTimeout(() => overlay.remove(), 250);
+}
+
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
@@ -538,13 +560,13 @@ function btConfirm(message, { danger = false, ok = 'Confirm' } = {}) {
       </div>
     `);
     const done = (v) => {
-      overlay.remove();
+      unmountModal(overlay);
       resolve(v);
     };
     on(overlay, '[data-yes]', 'click', () => done(true));
     on(overlay, '[data-no]', 'click', () => done(false));
     overlay.addEventListener('click', (e) => e.target === overlay && done(false));
-    document.body.appendChild(overlay);
+    mountModal(overlay);
     overlay.querySelector('[data-yes]').focus();
   });
 }
@@ -571,7 +593,7 @@ function btPrompt(message, value = '') {
     `);
     const input = overlay.querySelector('#bt-ask-in');
     const done = (v) => {
-      overlay.remove();
+      unmountModal(overlay);
       resolve(v);
     };
     on(overlay, '[data-ok]', 'click', () => done(input.value.trim()));
@@ -581,7 +603,7 @@ function btPrompt(message, value = '') {
       if (e.key === 'Escape') done(null);
     });
     overlay.addEventListener('click', (e) => e.target === overlay && done(null));
-    document.body.appendChild(overlay);
+    mountModal(overlay);
     input.focus();
     input.select();
   });
@@ -610,7 +632,7 @@ function openClaimForm({ message } = {}) {
   const input = overlay.querySelector('#bt-claim-in');
   const err = overlay.querySelector('#bt-claim-err');
   const okBtn = overlay.querySelector('[data-ok]');
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   const submit = async () => {
     const email = input.value.trim();
     if (!email) return;
@@ -638,7 +660,7 @@ function openClaimForm({ message } = {}) {
     if (e.key === 'Escape') close();
   });
   overlay.addEventListener('click', (e) => e.target === overlay && close());
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   input.focus();
 }
 
@@ -1474,7 +1496,7 @@ function openHandleChange() {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   const err = overlay.querySelector('#bt-hc-err');
   const input = overlay.querySelector('#bt-hc-input');
   input.addEventListener('input', () => {
@@ -1502,7 +1524,7 @@ function openHandleChange() {
       err.hidden = false;
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   input.focus();
 }
 
@@ -3524,7 +3546,7 @@ function openListingForm(projectId, existing, onDone) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   on(overlay, '#bt-lf', 'submit', async (e) => {
@@ -3549,7 +3571,7 @@ function openListingForm(projectId, existing, onDone) {
       toast(ex.message || 'Could not save the listing');
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('input[name=headline]').focus();
 }
 
@@ -3573,7 +3595,7 @@ function openRequestModal(listingId, onDone) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   const getToken = needsTs ? mountTurnstileWidget(overlay.querySelector('#bt-rq-ts')) : () => '';
@@ -3589,7 +3611,7 @@ function openRequestModal(listingId, onDone) {
       toast(ex.message || 'Could not send the request');
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('textarea').focus();
 }
 
@@ -3936,7 +3958,7 @@ function openReportModal(targetType, targetId, onDone) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   const err = overlay.querySelector('#bt-rp-err');
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
@@ -3962,7 +3984,7 @@ function openReportModal(targetType, targetId, onDone) {
       err.hidden = false;
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
 }
 
 // ── Notifications ───────────────────────────────────────────────────────
@@ -4754,7 +4776,7 @@ async function openProjectForm(existing, opts = {}) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '[data-delete]', 'click', async () => {
     const ok = await btConfirm(
       `Delete “${existing.title}”? This removes its steps, supplies and timeline. It can't be undone.`,
@@ -4870,7 +4892,7 @@ async function openProjectForm(existing, opts = {}) {
       /* toast already shown */
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('input[name=title]').focus();
 }
 
@@ -4893,7 +4915,7 @@ function openManageCategories(onDone) {
     </div>
   `);
   const close = () => {
-    overlay.remove();
+    unmountModal(overlay);
     if (onDone) onDone();
   };
   on(overlay, '.modal-close', 'click', close);
@@ -4950,7 +4972,7 @@ function openManageCategories(onDone) {
     paint();
   });
 
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   paint();
 }
 
@@ -4971,10 +4993,10 @@ async function openPeople(bundle) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
-  document.body.appendChild(overlay);
+  mountModal(overlay);
 
   const body = overlay.querySelector('#bt-people-body');
 
@@ -5398,8 +5420,18 @@ function renderProject(app) {
     );
   if (canEdit) {
     on(view, '.bt-status-select', 'change', async (e) => {
+      const becomingDone = e.currentTarget.value === 'Done' && p.status !== 'Done';
       try {
-        await guard(() => saveProjectField({ status: e.currentTarget.value }));
+        if (becomingDone) {
+          view.querySelector('.detail-strip')?.classList.add('is-done-flourish');
+          view.querySelector('.detail-title')?.classList.add('is-checking');
+          await Promise.all([
+            guard(() => saveProjectField({ status: e.currentTarget.value })),
+            new Promise((r) => setTimeout(r, 420)),
+          ]);
+        } else {
+          await guard(() => saveProjectField({ status: e.currentTarget.value }));
+        }
       } catch {
         e.currentTarget.value = state.project.project.status;
       }
@@ -5742,7 +5774,27 @@ function stepRow(b, s, canEdit, rerender, opts = {}) {
     if (!isContainer) {
       on(row, '.checkbox', 'click', async (e) => {
         e.stopPropagation();
-        await guard(() => API.updateStep(b.project.id, s.id, { completed: !s.completed }));
+        const box = e.currentTarget;
+        const completing = !s.completed;
+        if (completing) {
+          // Optimistic pop: paint the checked state immediately and hold it
+          // for a beat so the animation reads, but undo the paint if the
+          // save turns out to have failed (guard() already toasted).
+          box.classList.add('is-checking');
+          box.innerHTML = icon('check', 24);
+          try {
+            await Promise.all([
+              guard(() => API.updateStep(b.project.id, s.id, { completed: true })),
+              new Promise((r) => setTimeout(r, 260)),
+            ]);
+          } catch {
+            box.classList.remove('is-checking');
+            box.innerHTML = '';
+            return;
+          }
+        } else {
+          await guard(() => API.updateStep(b.project.id, s.id, { completed: false }));
+        }
         rerender();
       });
     }
@@ -5933,7 +5985,7 @@ function openStepForm(b, existing, done, opts = {}) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   overlay
     .querySelector('#bt-due-slot')
     .replaceWith(dueChips({ value: s.due_date, name: 'due_date' }));
@@ -5974,7 +6026,7 @@ function openStepForm(b, existing, done, opts = {}) {
     close();
     done();
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('input[name=title]').focus();
 }
 
@@ -6000,7 +6052,7 @@ function openBashForm(b, step, done, opts = {}) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   on(overlay, '#bt-bashform', 'submit', async (e) => {
@@ -6018,7 +6070,7 @@ function openBashForm(b, step, done, opts = {}) {
     close();
     done();
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('textarea').focus();
 }
 
@@ -6063,8 +6115,25 @@ function supplyRow(b, s, canEdit, rerender) {
     </div>
   `);
   if (canEdit) {
-    on(row, '.checkbox', 'click', async () => {
-      await guard(() => API.updateSupply(b.project.id, s.id, { acquired: !s.acquired }));
+    on(row, '.checkbox', 'click', async (e) => {
+      const box = e.currentTarget;
+      const acquiring = !s.acquired;
+      if (acquiring) {
+        box.classList.add('is-checking');
+        box.innerHTML = icon('check', 24);
+        try {
+          await Promise.all([
+            guard(() => API.updateSupply(b.project.id, s.id, { acquired: true })),
+            new Promise((r) => setTimeout(r, 260)),
+          ]);
+        } catch {
+          box.classList.remove('is-checking');
+          box.innerHTML = '';
+          return;
+        }
+      } else {
+        await guard(() => API.updateSupply(b.project.id, s.id, { acquired: false }));
+      }
       rerender();
     });
     on(row, '.check-content', 'click', (e) => {
@@ -6105,7 +6174,7 @@ function openSupplyForm(b, existing, done) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   on(overlay, '[data-del]', 'click', async () => {
@@ -6128,7 +6197,7 @@ function openSupplyForm(b, existing, done) {
     close();
     done();
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('input[name=name]').focus();
 }
 
@@ -6217,7 +6286,7 @@ function openLinkForm(b, existing, done) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   on(overlay, '[data-del]', 'click', async () => {
@@ -6238,7 +6307,7 @@ function openLinkForm(b, existing, done) {
     close();
     done();
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
   overlay.querySelector('input[name=url]').focus();
 }
 
@@ -6562,9 +6631,14 @@ function renderShuffleCard(card, onResolved) {
     body.appendChild(quickAddRow({ project: { id: project.id } }, async () => resolve('Added.')));
     const markDone = h('<button type="button" class="btn-sm btn-sm-sage">Mark Done</button>');
     markDone.addEventListener('click', async () => {
+      markDone.classList.add('is-checking');
       try {
-        await guard(() => API.updateProject(project.id, { status: 'Done' }));
+        await Promise.all([
+          guard(() => API.updateProject(project.id, { status: 'Done' })),
+          new Promise((r) => setTimeout(r, 300)),
+        ]);
       } catch {
+        markDone.classList.remove('is-checking');
         return;
       }
       resolve('Marked done.');
@@ -6655,7 +6729,7 @@ async function openAssignStep(text, done) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   on(overlay, '.modal-close, [data-cancel]', 'click', close);
   overlay.addEventListener('click', (e) => e.target === overlay && close());
   on(overlay, '#bt-assign', 'submit', async (e) => {
@@ -6666,7 +6740,7 @@ async function openAssignStep(text, done) {
     toast('Added to the project');
     await done();
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
 }
 
 // ── Search ────────────────────────────────────────────────────────────────
@@ -7338,7 +7412,7 @@ function openPlanForm(bundle, existing, onDone) {
       </div>
     </div>
   `);
-  const close = () => overlay.remove();
+  const close = () => unmountModal(overlay);
   const dateInput = overlay.querySelector('input[name=date]');
   let dur = curDur;
   on(overlay, '.bt-chip[data-days]', 'click', (e) => {
@@ -7382,7 +7456,7 @@ function openPlanForm(bundle, existing, onDone) {
       toast(ex.message || 'Could not save that focus time');
     }
   });
-  document.body.appendChild(overlay);
+  mountModal(overlay);
 }
 
 // The "Upcoming focus time" block on the project detail view. Owns its own

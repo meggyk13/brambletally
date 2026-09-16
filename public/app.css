@@ -898,6 +898,20 @@ textarea{resize:vertical;min-height:60px}
 .checkbox.unchecked{border:2px solid var(--text-muted);background:transparent}
 .checkbox.checked-sage{background:var(--accent);border:none}
 .checkbox.checked-amethyst{background:var(--accent-2);border:none}
+@media (prefers-reduced-motion: no-preference){
+  .is-checking{animation:bt-check-pop .32s cubic-bezier(.34,1.56,.64,1)}
+  .checkbox.is-checking .bt-ic{animation:bt-check-icon-in .2s ease-out .05s backwards}
+  .detail-title.is-checking{animation:bt-check-pop .4s cubic-bezier(.34,1.56,.64,1)}
+}
+@keyframes bt-check-pop{
+  0%{transform:scale(1)}
+  45%{transform:scale(1.16)}
+  100%{transform:scale(1)}
+}
+@keyframes bt-check-icon-in{
+  0%{opacity:0;transform:scale(.4)}
+  100%{opacity:1;transform:scale(1)}
+}
 .check-icon{font-size:var(--fs-base);color:var(--on-accent);font-weight:700;line-height:1}
 .check-content{flex:1}
 .check-title{font-size:var(--fs-base);line-height:1.4;color:var(--text)}
@@ -1913,6 +1927,14 @@ textarea{resize:vertical;min-height:60px}
 /* Detail top accent — coloured per status via data-status (see the
    --tab-color plumbing near the theme blocks); a touch bolder than the tab. */
 #bt-app .detail-strip { height: 6px; background: var(--tab-color, var(--accent)); }
+@media (prefers-reduced-motion: no-preference){
+  #bt-app .detail-strip.is-done-flourish{animation:bt-done-wash .9s ease-out}
+}
+@keyframes bt-done-wash{
+  0%{filter:brightness(1) saturate(1)}
+  35%{filter:brightness(1.6) saturate(1.4)}
+  100%{filter:brightness(1) saturate(1)}
+}
 
 /* Focus-visible — accent ring; also the affordance for form fields (border-strong is decorative) */
 #bt-app :focus-visible, .modal-overlay :focus-visible, #focus-screen :focus-visible, .bt-auth :focus-visible {

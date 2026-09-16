@@ -2537,3 +2537,109 @@ This pass polishes it and adds the two transitions, rather than replacing it.
    appearing late, the warming flame, and the snuff into the finish screen
    with the new icon. Confirm all new animations are inert under
    `prefers-reduced-motion: reduce`.
+
+## Planned: Small magic touches, round 2 — checkbox pop, modal transitions, Done celebration (spec'd 2026-09-15)
+
+Follow-up to the round above, from a full pass looking for places the app
+still snaps instead of moving. A fourth candidate (drag-to-reorder settle
+animation) was ruled out — there's no drag-and-drop reordering feature in the
+app today; `.dragging`/`.drag-over`/`.drag-handle` in `app.css` are unused
+leftovers from the pre-Brambletally noodlr stylesheet, never wired up in
+`app.js`. Dropped, not built.
+
+### Step checkbox: check-in pop
+
+`stepRow()`'s checkbox click handler (`app.js:5743`) awaits the API call,
+then calls `rerender()`, which rebuilds the whole step list immediately —
+today a step just snaps from empty to filled-checkmark-and-struck-through
+with no felt moment. (`.checkbox` does already carry `transition:all .15s`
+from `app.css:893`, so the background-color swap technically animates, but
+there's no icon entrance and no reason to notice it.)
+
+- Only animate the *completing* direction (unchecking is a correction, not a
+  moment — keep it instant).
+- On click, once `s.completed` is about to flip `true`: paint the box
+  optimistically (add the checkmark icon + `is-checking` class) and run the
+  API call and a ~260ms timer in parallel via `Promise.all`, so the pop plays
+  without stacking on top of network latency. Only do this *after*
+  `guard(() => API.updateStep(...))` for the un-checking path — for
+  completing, fire the API call and the animation together, same technique
+  as the focus timer's snuff-before-finish (`app.js:7513` era code, prior
+  round).
+- CSS: `.checkbox.is-checking` gets a short scale-pop
+  (`bt-check-pop`, overshoot easing) and its `.bt-ic` icon a quick
+  fade+scale-in (`bt-check-icon-in`), both `prefers-reduced-motion` gated.
+- This `bt-check-pop` keyframe is reused as-is for the Done celebration
+  below — one keyframe, two call sites, same "something just got marked
+  complete" language. `.is-checking` is written as a bare class (not scoped
+  to `.checkbox`) precisely so it can be dropped on the Shuffle "Mark Done"
+  button and the detail title too, below.
+- `supplyRow()`'s checkbox (`app.js:6090`, "acquired" toggle) shares the
+  exact same `.checkbox`/`.check-row` markup as steps — gets the identical
+  optimistic-pop treatment for free, same rollback-on-failure guard.
+
+### Modal open/close: make the CSS transitions actually run
+
+`.modal-overlay`/`.modal` already have an open transition defined
+(`app.css:781-795` — fade + slide-up), but every call site (~16 of them)
+builds the overlay with `class="modal-overlay open"` baked into the template
+string and appends it straight to `document.body`. A node inserted already
+in its final state has nothing to transition from, so the animation never
+plays on open — and `close` is universally `() => overlay.remove()`, an
+instant removal with no exit transition despite the CSS being back-portable
+for it.
+
+- Add two small shared helpers near `h()`/`toast()`:
+  - `mountModal(overlay)` — strips `open` off, appends to `document.body`,
+    forces a reflow (`void overlay.offsetWidth`), then re-adds `open` so the
+    browser has an old value to transition from.
+  - `unmountModal(overlay)` — removes `open` (plays the transition
+    backwards), removes the node on `transitionend` (`{ once: true }`), with
+    a 250ms `setTimeout` safety net in case the event never fires.
+- Mechanical, site-wide swap: every `document.body.appendChild(overlay);` →
+  `mountModal(overlay);`, every `const close = () => overlay.remove();` (and
+  the couple of inline variants in `btConfirm`/`btPrompt`/
+  `openManageCategories`) → the `unmountModal(overlay)` equivalent. Leaves
+  each call site's own logic (focus-on-open, custom `onDone` callbacks, etc.)
+  untouched.
+- Not touched: `popover()` (`app.js:726`, a different `.bt-popover` anchored
+  panel, not a `.modal-overlay`) and `#focus-screen`
+  (`openFocusSession`, `app.js:7496`, its own full-screen element) — neither
+  uses the modal-overlay pattern.
+
+### Project marked Done: a small celebration
+
+Two places flip a project to `status: 'Done'`: the status `<select>` on the
+project detail header (`app.js:5400`) and the Shuffle "Mark Done" button on
+a `project_looks_done` card (`app.js:6564`). Neither currently marks the
+moment — the row/card just moves on like any other edit.
+
+- Detail header: in the `.bt-status-select` change handler, if the value is
+  becoming `'Done'` (and wasn't already), add `is-checking` (reusing the
+  same `bt-check-pop` keyframe from the checkbox work) to `.detail-title`
+  and a new `is-done-flourish` class to `.detail-strip` (brief
+  brightness/saturation wash, `bt-done-wash`, both `prefers-reduced-motion`
+  gated), then run the save and a ~420ms timer together before `renderApp()`
+  repaints — same parallel-with-a-floor technique as the checkbox.
+- Shuffle "Mark Done": add `is-checking` to the button itself and wait
+  ~300ms before calling `resolve('Marked done.')`, so the pop is visible
+  before the card is replaced.
+- Deliberately restrained — no confetti/canvas effects, nothing that doesn't
+  already exist in the house visual language (the ink/gold accent already
+  used for the tally flourish and candle flame).
+
+### Build order
+
+1. `bt-check-pop` / `bt-check-icon-in` keyframes in `app.css`, then wire the
+   checkbox click handler in `app.js`.
+2. `mountModal`/`unmountModal` helpers, then the mechanical site-wide swap
+   (appendChild + close-function replacements).
+3. Done celebration: `bt-done-wash` keyframe, then the two call sites
+   (detail status select, Shuffle Mark Done button) — depends on #1's
+   `bt-check-pop` keyframe already existing.
+4. Verify against `wrangler dev`: check a step off and watch the pop +
+   icon draw-in; open and close several different modals (project form,
+   categories, people, a `btConfirm`) and confirm both directions animate;
+   flip a project to Done from the detail page and from a Shuffle card and
+   watch the flourish before the repaint. Confirm everything is inert under
+   `prefers-reduced-motion: reduce`.
