@@ -13,7 +13,8 @@ Small user base. Don't describe it as bigger than it is.
 - `docs/plan.md`: the build plan and every feature spec, dated. New features get a "Planned: ... (spec'd <date>)" section here before they're built.
 - `docs/design.md`: brand, themes, type, icons, copy rules. Pass 3 is the current design plan.
 - `docs/open-questions.md`: decisions settled on 2026-09-12. Don't re-decide them.
-- `docs/social-plan.md`: profiles, following, help-wanted board, Supporter tier. Partly built (identity, Phase 1a).
+- `STATUS.md`: where things stand right now. Read it at the start of a session; keep it current (see the end of this file).
+- `docs/social-plan.md`: profiles, following, help-wanted board, notifications, moderation, Supporter tier. Phases 1 to 3 are built and merged (the README's "Not built yet" is out of date).
 
 ## How it's built
 
@@ -48,4 +49,10 @@ Small user base. Don't describe it as bigger than it is.
 - Settle requirements in discussion before building, then make targeted edits rather than rewrites.
 - Plain, direct language. Say how sure you are; no filler openings.
 - Commit after each finished batch, with plain messages.
-- Current state (2026-12-01): last feature work was 2026-09-15 (small magic touches round 2). Everything is merged to `main` and pushed.
+
+## STATUS.md: keep it current
+
+`STATUS.md` is the one-page "where things stand" for this project.
+- Update it in the same commit as the work, every time you commit something that will be pushed. Never push work with a stale STATUS.md.
+- Move finished items to "Recently done" with the date (newest first), and update "In progress", "Next up", "Waiting on Meg" and "Last updated".
+- Keep it to about a screen. Trim "Recently done" to roughly the last month or ten entries. Detailed specs and decisions go in `docs/`, not STATUS.md.
